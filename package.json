@@ -1,0 +1,25 @@
+{
+  "name": "creatorhub-monorepo",
+  "version": "1.0.0",
+  "description": "CreatorHub - Social Media Management Platform (MERN Stack University MCA Project)",
+  "scripts": {
+    "install:backend": "npm --prefix backend install",
+    "install:frontend": "npm --prefix frontend install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "start:backend": "npm --prefix backend start",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev"
+  },
+  "keywords": [
+    "mern",
+    "react",
+    "vite",
+    "express",
+    "mongodb",
+    "creatorhub",
+    "mca"
+  ],
+  "author": "CreatorHub Team",
+  "license": "ISC"
+}
+
