@@ -1,7 +1,9 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
+const { apiLimiter } = require('./middleware/rateLimiter');
 
 dotenv.config();
 
@@ -9,13 +11,55 @@ connectDB();
 
 const app = express();
 
-app.use(cors({
-  origin: '*', 
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const defaultDevOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000',
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes('*')) return callback(null, true);
+      if (
+        allowedOrigins.includes(origin) ||
+        defaultDevOrigins.includes(origin) ||
+        origin.endsWith('.vercel.app')
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, allowedOrigins.length === 0);
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-refresh-token'],
+    credentials: true,
+  })
+);
 
 app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: 'OK',
+    environment: process.env.NODE_ENV || 'development',
+    database:
+      mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.use('/api', apiLimiter);
 
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/posts', require('./routes/postRoutes'));
@@ -30,7 +74,8 @@ app.get('/', (req, res) => {
     status: 'Running',
     message: 'Welcome to CreatorHub - Social Media Management Platform API',
     endpoints: {
-      auth: '/api/auth (register, login, me)',
+      health: '/api/health',
+      auth: '/api/auth (register, login, refresh, logout, me)',
       posts: '/api/posts (CRUD for social media posts)',
       platforms: '/api/platforms (connect and manage platforms)',
       analytics: '/api/analytics (engagement & metrics summary)',
@@ -55,7 +100,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 CreatorHub Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-  console.log(`📡 Local API URL: http://localhost:${PORT}`);
+  console.log(`📡 API Health Check: http://localhost:${PORT}/api/health`);
 });

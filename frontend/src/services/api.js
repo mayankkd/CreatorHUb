@@ -1,6 +1,56 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
-async function fetchAPI(endpoint, options = {}) {
+const ACCESS_TOKEN_KEY = 'creatorhub_token';
+const REFRESH_TOKEN_KEY = 'creatorhub_refresh_token';
+
+let refreshPromise = null;
+
+const refreshAccessToken = async () => {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (!refreshToken) {
+      throw new Error('No refresh token available');
+    }
+
+    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.success || !(data.accessToken || data.token)) {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      window.dispatchEvent(new Event('creatorhub:auth-expired'));
+      throw new Error(data.message || 'Session expired. Please log in again.');
+    }
+
+    const newAccessToken = data.accessToken || data.token;
+    localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken);
+
+    if (data.refreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+    }
+
+    return newAccessToken;
+  })();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
+};
+
+async function fetchAPI(endpoint, options = {}, isRetry = false) {
   const url = `${BASE_URL}${endpoint}`;
 
   const headers = {
@@ -8,7 +58,7 @@ async function fetchAPI(endpoint, options = {}) {
     ...(options.headers || {}),
   };
 
-  const token = localStorage.getItem('creatorhub_token');
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -17,6 +67,25 @@ async function fetchAPI(endpoint, options = {}) {
     ...options,
     headers,
   });
+
+  const isAuthEndpoint =
+    endpoint.startsWith('/auth/login') ||
+    endpoint.startsWith('/auth/register') ||
+    endpoint.startsWith('/auth/refresh');
+
+  if (response.status === 401 && !isRetry && !isAuthEndpoint) {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (refreshToken) {
+      try {
+        await refreshAccessToken();
+        return fetchAPI(endpoint, options, true);
+      } catch (refreshError) {
+        const error = new Error(refreshError.message || 'Session expired');
+        error.status = 401;
+        throw error;
+      }
+    }
+  }
 
   const data = await response.json().catch(() => ({}));
 
@@ -42,6 +111,18 @@ export const authAPI = {
     fetchAPI('/auth/login', {
       method: 'POST',
       body: JSON.stringify(credentials),
+    }),
+
+  refresh: (refreshToken) =>
+    fetchAPI('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    }),
+
+  logout: (refreshToken) =>
+    fetchAPI('/auth/logout', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
     }),
 
   getMe: () => fetchAPI('/auth/me'),

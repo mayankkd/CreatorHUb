@@ -1,13 +1,63 @@
 const User = require('../models/User');
 const Post = require('../models/Post');
 const Platform = require('../models/Platform');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'creatorhub_mca_secret_key_2026', {
-    expiresIn: '7d',
-  });
+const getAccessSecret = () =>
+  process.env.JWT_SECRET || 'creatorhub_mca_secret_key_2026';
+
+const getRefreshSecret = () =>
+  process.env.JWT_REFRESH_SECRET || 'creatorhub_mca_refresh_secret_key_2026';
+
+const hashToken = (token) =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
+const generateAccessToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+      role: user.role || 'creator',
+      type: 'access',
+    },
+    getAccessSecret(),
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || '15m',
+    }
+  );
+};
+
+const generateRefreshToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+      type: 'refresh',
+      jti: crypto.randomUUID(),
+    },
+    getRefreshSecret(),
+    {
+      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
+    }
+  );
+};
+
+const issueTokenPair = async (user, replaceTokenHash = null) => {
+  const accessToken = generateAccessToken(user);
+  const refreshToken = generateRefreshToken(user);
+  const newTokenHash = hashToken(refreshToken);
+
+  const existingTokens = Array.isArray(user.refreshTokens)
+    ? user.refreshTokens.filter((entry) => entry.tokenHash !== replaceTokenHash)
+    : [];
+
+  user.refreshTokens = [
+    ...existingTokens.slice(-4),
+    { tokenHash: newTokenHash, createdAt: new Date() },
+  ];
+
+  await user.save();
+
+  return { accessToken, refreshToken };
 };
 
 const registerUser = async (req, res) => {
@@ -44,21 +94,17 @@ const registerUser = async (req, res) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     const assignedRole = role === 'admin' ? 'admin' : 'creator';
 
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
-      password: hashedPassword,
+      password,
       role: assignedRole,
     });
 
     if (assignedRole === 'creator') {
       try {
-
         await Platform.create([
           {
             userId: user._id,
@@ -148,12 +194,14 @@ const registerUser = async (req, res) => {
       }
     }
 
-    const token = generateToken(user._id);
+    const { accessToken, refreshToken } = await issueTokenPair(user);
 
     return res.status(201).json({
       success: true,
       message: 'Account created successfully!',
-      token,
+      token: accessToken,
+      accessToken,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -192,7 +240,7 @@ const loginUser = async (req, res) => {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
@@ -200,12 +248,14 @@ const loginUser = async (req, res) => {
       });
     }
 
-    const token = generateToken(user._id);
+    const { accessToken, refreshToken } = await issueTokenPair(user);
 
     return res.status(200).json({
       success: true,
       message: 'Logged in successfully',
-      token,
+      token: accessToken,
+      accessToken,
+      refreshToken,
       user: {
         id: user._id,
         name: user.name,
@@ -223,9 +273,104 @@ const loginUser = async (req, res) => {
   }
 };
 
+const refreshAccessToken = async (req, res) => {
+  try {
+    const refreshToken =
+      req.body?.refreshToken || req.headers['x-refresh-token'];
+
+    if (!refreshToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token is required',
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, getRefreshSecret());
+    } catch (err) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token. Please log in again.',
+      });
+    }
+
+    if (decoded.type && decoded.type !== 'refresh') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token type',
+      });
+    }
+
+    const user = await User.findById(decoded.id);
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    const incomingHash = hashToken(refreshToken);
+    const hasStoredToken = Array.isArray(user.refreshTokens)
+      && user.refreshTokens.some((entry) => entry.tokenHash === incomingHash);
+
+    if (!hasStoredToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token has been revoked. Please log in again.',
+      });
+    }
+
+    const tokens = await issueTokenPair(user, incomingHash);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Access token refreshed successfully',
+      token: tokens.accessToken,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
+  } catch (error) {
+    console.error('Refresh Token Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to refresh access token',
+    });
+  }
+};
+
+const logoutUser = async (req, res) => {
+  try {
+    const refreshToken =
+      req.body?.refreshToken || req.headers['x-refresh-token'];
+
+    if (refreshToken) {
+      const incomingHash = hashToken(refreshToken);
+      const decoded = jwt.decode(refreshToken);
+
+      if (decoded?.id) {
+        await User.updateOne(
+          { _id: decoded.id },
+          { $pull: { refreshTokens: { tokenHash: incomingHash } } }
+        );
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Logged out successfully',
+    });
+  } catch (error) {
+    console.error('Logout Error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to log out',
+    });
+  }
+};
+
 const getMe = async (req, res) => {
   try {
-
     return res.status(200).json({
       success: true,
       user: {
@@ -248,5 +393,7 @@ const getMe = async (req, res) => {
 module.exports = {
   registerUser,
   loginUser,
+  refreshAccessToken,
+  logoutUser,
   getMe,
 };

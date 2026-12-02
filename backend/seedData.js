@@ -1,23 +1,22 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const dotenv = require('dotenv');
 const User = require('./models/User');
 const Post = require('./models/Post');
 const Platform = require('./models/Platform');
 
-async function seed() {
-  await mongoose.connect('mongodb://127.0.0.1:27017/creatorhub');
-  console.log('Connected to MongoDB for admin & multi-creator seeding');
+dotenv.config();
 
-  const salt = await bcrypt.genSalt(10);
-  const adminPasswordHash = await bcrypt.hash('admin123', salt);
-  const creatorPasswordHash = await bcrypt.hash('creator123', salt);
+async function seed() {
+  const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/creatorhub';
+  await mongoose.connect(mongoUri);
+  console.log('Connected to MongoDB for admin & multi-creator seeding');
 
   let admin = await User.findOne({ email: 'admin@demo.com' });
   if (!admin) {
     admin = await User.create({
       name: 'Rajesh Kumar (Platform Admin)',
       email: 'admin@demo.com',
-      password: adminPasswordHash,
+      password: 'admin123',
       role: 'admin',
       bio: 'CreatorHub System Supervisor & Platform Auditor',
     });
@@ -25,7 +24,7 @@ async function seed() {
   } else {
     admin.name = 'Rajesh Kumar (Platform Admin)';
     admin.role = 'admin';
-    admin.password = adminPasswordHash;
+    admin.password = 'admin123';
     await admin.save();
     console.log('Updated existing Admin account to: Rajesh Kumar');
   }
@@ -41,7 +40,7 @@ async function seed() {
     creator1 = await User.create({
       name: 'Aarav Sharma',
       email: 'creator@demo.com',
-      password: creatorPasswordHash,
+      password: 'creator123',
       role: 'creator',
       bio: 'Tech, Gadgets & Coding Content Creator',
     });
@@ -57,7 +56,7 @@ async function seed() {
     creator2 = await User.create({
       name: 'Priya Sharma',
       email: 'sarah@demo.com',
-      password: creatorPasswordHash,
+      password: 'creator123',
       role: 'creator',
       bio: 'Visual Designer & UI/UX Storyteller',
     });
@@ -119,7 +118,7 @@ async function seed() {
     creator3 = await User.create({
       name: 'Kabir Verma',
       email: 'david@demo.com',
-      password: creatorPasswordHash,
+      password: 'creator123',
       role: 'creator',
       bio: 'Tech Reviewer & 4K Gear Cinematographer',
     });

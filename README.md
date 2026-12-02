@@ -433,12 +433,12 @@ All routes except `/api/auth/register` and `/api/auth/login` require the HTTP he
 
 ### Authentication Flow
 1. **User Sign Up**: User enters Full Name, Email, Password, and Password Confirmation on `/register`.
-2. **Validation & Hashing**: Backend validates inputs, ensures email uniqueness, and securely hashes the password with `bcryptjs` (10 salt rounds).
-3. **Starter Seeding**: On successful registration, starter sample platforms and scheduled posts are automatically inserted for that user ID so the dashboard is immediately populated.
-4. **Token Generation**: A signed JWT containing the user ID is returned with a 7-day expiration.
-5. **Client Persistence**: Frontend saves the token in browser `localStorage` and updates `AuthContext`.
-6. **Protected API Calls**: Every subsequent request attaches `Authorization: Bearer <token>` in the HTTP headers.
-7. **Session Restoration**: When the user reloads the page, `AuthContext` calls `GET /api/auth/me` with the stored token to restore the session.
+2. **Schema-Level bcrypt Hashing**: `User` Mongoose schema uses a `pre('save')` hook with `bcryptjs` (`genSalt(10)`) to automatically hash passwords before writing to MongoDB. Password comparison uses `user.matchPassword()`.
+3. **Starter Seeding**: On successful registration, starter sample platforms and scheduled posts are automatically inserted for creator accounts so the dashboard is immediately populated.
+4. **Dual-Token JWT Generation (Access + Refresh)**: Backend issues a short-lived **Access Token** (`15m`, signed with `JWT_SECRET`) and a long-lived **Refresh Token** (`7d`, signed with `JWT_REFRESH_SECRET`). A SHA-256 hash of the refresh token is saved in MongoDB for revocation & rotation.
+5. **Rate Limiting Protection**: `express-rate-limit` protects `/api/*` (100 req / 15 min) and strictly throttles `/api/auth/login`, `/api/auth/register`, and `/api/auth/refresh` (20 req / 15 min) to mitigate brute-force attacks.
+6. **Silent Token Refresh on Client**: Frontend `fetchAPI` automatically intercepts `401 Unauthorized` responses from expired access tokens, calls `POST /api/auth/refresh` to rotate tokens seamlessly, and retries the failed request without logging out the user.
+7. **Logout & Revocation**: Calling `POST /api/auth/logout` removes the refresh token hash from MongoDB so it cannot be reused.
 
 ### CRUD Operations Flow
 - **Create (POST)**: User clicks "Create New Post", inputs details into `PostModal`, and submits. The request sends a `POST /api/posts` containing `userId` extracted from the verified JWT.
@@ -477,6 +477,15 @@ All routes except `/api/auth/register` and `/api/auth/login` require the HTTP he
 
 ---
 
-## 18. License
+## 18. Cloud Deployment & Docker Containerization (CA3 Enhancements)
+
+Detailed step-by-step instructions are available in **[DEPLOYMENT.md](./DEPLOYMENT.md)**:
+- **Backend Deployment (Render)**: Configured via root `render.yaml` with `GET /api/health` health-check endpoint, proxy trust (`trust proxy`), and CORS origin whitelisting.
+- **Frontend Deployment (Vercel)**: Configured via `frontend/vercel.json` with SPA route rewrites for React Router and security headers.
+- **Docker Containerization**: Includes `backend/Dockerfile`, multi-stage `frontend/Dockerfile` (Vite build + Nginx), `frontend/nginx.conf`, and root `docker-compose.yml` orchestrating MongoDB 7, Express API, and Nginx frontend.
+
+---
+
+## 19. License
 
 This project is licensed under the **ISC License** for academic and educational evaluation purposes.

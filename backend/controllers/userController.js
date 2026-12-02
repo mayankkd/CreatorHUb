@@ -1,5 +1,4 @@
 const User = require('../models/User');
-const bcrypt = require('bcryptjs');
 
 const updateProfile = async (req, res) => {
   try {
@@ -27,6 +26,7 @@ const updateProfile = async (req, res) => {
         name: updatedUser.name,
         email: updatedUser.email,
         bio: updatedUser.bio,
+        role: updatedUser.role || 'creator',
       },
     });
   } catch (error) {
@@ -65,7 +65,7 @@ const changePassword = async (req, res) => {
 
     const user = await User.findById(req.user._id);
 
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    const isMatch = await user.matchPassword(currentPassword);
     if (!isMatch) {
       return res.status(400).json({
         success: false,
@@ -73,8 +73,7 @@ const changePassword = async (req, res) => {
       });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
+    user.password = newPassword;
     await user.save();
 
     return res.status(200).json({

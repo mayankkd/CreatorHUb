@@ -1,43 +1,73 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
 
+const ACCESS_TOKEN_KEY = 'creatorhub_token';
+const REFRESH_TOKEN_KEY = 'creatorhub_refresh_token';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('creatorhub_token'));
+  const [token, setToken] = useState(() => localStorage.getItem(ACCESS_TOKEN_KEY));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      clearSession();
+    };
+
+    window.addEventListener('creatorhub:auth-expired', handleAuthExpired);
+    return () => {
+      window.removeEventListener('creatorhub:auth-expired', handleAuthExpired);
+    };
+  }, [clearSession]);
+
   useEffect(() => {
     const loadUser = async () => {
-      const storedToken = localStorage.getItem('creatorhub_token');
-      if (storedToken) {
+      const storedToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      const storedRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+
+      if (storedToken || storedRefreshToken) {
         try {
           const res = await authAPI.getMe();
           if (res.success && res.user) {
             setUser(res.user);
+            setToken(localStorage.getItem(ACCESS_TOKEN_KEY));
           } else {
-            logout();
+            clearSession();
           }
         } catch (err) {
           console.error('Failed to authenticate token:', err);
-          logout();
+          clearSession();
         }
       }
       setLoading(false);
     };
 
     loadUser();
-  }, []);
+  }, [clearSession]);
 
   const login = async (email, password) => {
     try {
       setError(null);
       const res = await authAPI.login({ email, password });
-      if (res.success && res.token) {
-        localStorage.setItem('creatorhub_token', res.token);
-        setToken(res.token);
+      const accessToken = res.accessToken || res.token;
+
+      if (res.success && accessToken) {
+        localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+        if (res.refreshToken) {
+          localStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
+        }
+        setToken(accessToken);
         setUser(res.user);
         return { success: true };
       }
@@ -51,9 +81,14 @@ export const AuthProvider = ({ children }) => {
     try {
       setError(null);
       const res = await authAPI.register(userData);
-      if (res.success && res.token) {
-        localStorage.setItem('creatorhub_token', res.token);
-        setToken(res.token);
+      const accessToken = res.accessToken || res.token;
+
+      if (res.success && accessToken) {
+        localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+        if (res.refreshToken) {
+          localStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
+        }
+        setToken(accessToken);
         setUser(res.user);
         return { success: true };
       }
@@ -64,10 +99,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('creatorhub_token');
-    setToken(null);
-    setUser(null);
-    setError(null);
+    const storedRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (storedRefreshToken) {
+      authAPI.logout(storedRefreshToken).catch(() => {});
+    }
+    clearSession();
   };
 
   const updateUserProfile = (updatedData) => {
