@@ -2,13 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { platformsAPI } from '../services/api';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import {
-  Share2,
   Plus,
   Trash2,
   CheckCircle2,
-  ExternalLink,
-  Users,
-  Sparkles,
   Info,
   AlertCircle,
   X,
@@ -17,33 +13,28 @@ import {
 const availablePlatforms = [
   {
     name: 'Instagram',
-    color: 'from-pink-500 to-rose-600',
-    badge: 'bg-pink-100 text-pink-700',
+    badgeClass: 'bg-slate-900 text-white',
     description: 'Photo and Reel publishing, hashtags, and story analytics.',
   },
   {
     name: 'YouTube',
-    color: 'from-red-600 to-rose-700',
-    badge: 'bg-red-100 text-red-700',
-    description: 'Long-form videos, Shorts, community tabs, and watch time analytics.',
+    badgeClass: 'bg-rose-600 text-white',
+    description: 'Long-form videos, Shorts, community tabs, and watch time metrics.',
   },
   {
     name: 'LinkedIn',
-    color: 'from-blue-600 to-sky-700',
-    badge: 'bg-sky-100 text-sky-700',
-    description: 'Professional articles, thought leadership carousels, and networking.',
+    badgeClass: 'bg-sky-700 text-white',
+    description: 'Professional articles, carousels, and network updates.',
   },
   {
     name: 'Facebook',
-    color: 'from-blue-700 to-indigo-700',
-    badge: 'bg-blue-100 text-blue-700',
+    badgeClass: 'bg-indigo-600 text-white',
     description: 'Audience pages, groups, video broadcasts, and social reach.',
   },
   {
     name: 'Twitter',
-    color: 'from-slate-800 to-slate-900',
-    badge: 'bg-slate-200 text-slate-800',
-    description: 'Threads, announcements, short updates, and real-time community engagement.',
+    badgeClass: 'bg-slate-800 text-white',
+    description: 'Threads, announcements, short updates, and community replies.',
   },
 ];
 
@@ -81,6 +72,15 @@ const PlatformsPage = () => {
     fetchPlatforms();
   }, []);
 
+  useEffect(() => {
+    if (!isAddModalOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setIsAddModalOpen(false);
+    };
+    document.addEventListener('keydown', handleEsc);
+    return () => document.removeEventListener('keydown', handleEsc);
+  }, [isAddModalOpen]);
+
   const handleAddPlatform = async (e) => {
     e.preventDefault();
     if (!username.trim()) {
@@ -116,7 +116,8 @@ const PlatformsPage = () => {
       setDisconnectTarget(null);
       await fetchPlatforms();
     } catch (err) {
-      alert(err.message || 'Failed to disconnect account');
+      setError(err.message || 'Failed to disconnect account');
+      setDisconnectTarget(null);
     } finally {
       setDisconnectLoading(false);
     }
@@ -124,14 +125,13 @@ const PlatformsPage = () => {
 
   return (
     <div className="space-y-6">
-
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Connected Social Platforms
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Connected Platforms
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Connect and synchronize your social channels for cross-platform publishing.
+          <p className="mt-1 text-xs sm:text-sm text-slate-500">
+            Connect and manage your social media channels for publishing.
           </p>
         </div>
 
@@ -142,166 +142,177 @@ const PlatformsPage = () => {
             setAddError('');
             setIsAddModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-purple-700 transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
         >
           <Plus className="h-4 w-4" />
-          <span>Connect New Account</span>
+          <span>Connect Account</span>
         </button>
       </div>
 
-      <div className="flex items-start gap-3 rounded-2xl bg-purple-50 p-4 border border-purple-100 text-purple-900">
-        <Info className="h-5 w-5 shrink-0 text-purple-600 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-xl bg-slate-100 p-4 border border-slate-200 text-slate-700">
+        <Info className="h-4 w-4 shrink-0 text-indigo-600 mt-0.5" />
         <div className="text-xs space-y-1">
-          <p className="font-semibold text-purple-950">
-            Simulated Platform Integration Architecture
+          <p className="font-semibold text-slate-900">
+            Simulated Channel Connections
           </p>
-          <p className="text-purple-800 leading-relaxed">
-            In accordance with university MCA examination guidelines, this system utilizes simulated channel connections and realistic follower telemetry without requiring external third-party OAuth app developer approvals.
+          <p className="text-slate-600 leading-relaxed">
+            For academic demonstration, platform connections and follower metrics are simulated locally in MongoDB without requiring external OAuth app approvals.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl bg-red-50 p-4 text-xs font-medium text-red-700 border border-red-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
+        <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-4 text-xs font-medium text-rose-700 border border-rose-200">
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {availablePlatforms.map((plat) => {
+      {loading ? (
+        <div className="flex items-center justify-center py-20 rounded-xl border border-slate-200 bg-white">
+          <div className="h-9 w-9 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {availablePlatforms.map((plat) => {
+            const connectedAccount = connectedPlatforms.find(
+              (cp) => cp.platformName.toLowerCase() === plat.name.toLowerCase()
+            );
 
-          const connectedAccount = connectedPlatforms.find(
-            (cp) => cp.platformName.toLowerCase() === plat.name.toLowerCase()
-          );
+            return (
+              <div
+                key={plat.name}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg ${plat.badgeClass} font-semibold text-xs`}
+                      >
+                        {plat.name.slice(0, 2).toUpperCase()}
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">
+                          {plat.name}
+                        </h3>
+                        <span className="text-[11px] text-slate-400">
+                          Social Channel
+                        </span>
+                      </div>
+                    </div>
 
-          return (
-            <div
-              key={plat.name}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm hover:shadow-md transition-all"
-            >
-              <div>
-
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr ${plat.color} text-white font-bold text-sm shadow-md`}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                        connectedAccount
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
                     >
-                      {plat.name.slice(0, 2)}
-                    </div>
-                    <div>
-                      <h3 className="text-base font-bold text-slate-800">
-                        {plat.name}
-                      </h3>
-                      <span className="text-[11px] text-slate-400">
-                        Official Channel
-                      </span>
-                    </div>
+                      {connectedAccount ? (
+                        <>
+                          <CheckCircle2 className="h-3 w-3" />
+                          <span>Connected</span>
+                        </>
+                      ) : (
+                        'Not Linked'
+                      )}
+                    </span>
                   </div>
 
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      connectedAccount
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {connectedAccount ? (
-                      <>
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>Connected</span>
-                      </>
-                    ) : (
-                      'Not Linked'
-                    )}
-                  </span>
+                  <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                    {plat.description}
+                  </p>
+
+                  {connectedAccount && (
+                    <div className="rounded-lg bg-slate-50 p-3 border border-slate-200/80 space-y-1.5 mb-4">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-500">Handle</span>
+                        <span className="font-medium text-slate-800">
+                          {connectedAccount.username}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-500">Followers</span>
+                        <span className="font-semibold text-slate-900">
+                          {connectedAccount.followersCount?.toLocaleString() || '12,500'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-500">Sync Status</span>
+                        <span className="text-emerald-600 font-medium">Active</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <p className="text-xs text-slate-500 leading-relaxed mb-4">
-                  {plat.description}
-                </p>
-
-                {connectedAccount && (
-                  <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100 space-y-2 mb-4">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Handle:</span>
-                      <span className="font-semibold text-slate-800">
-                        {connectedAccount.username}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Followers:</span>
-                      <span className="font-bold text-purple-700">
-                        {connectedAccount.followersCount?.toLocaleString() || '12,500'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Sync Status:</span>
-                      <span className="text-emerald-600 font-medium">Live Sync Active</span>
-                    </div>
-                  </div>
-                )}
+                <div>
+                  {connectedAccount ? (
+                    <button
+                      onClick={() => setDisconnectTarget(connectedAccount)}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 py-2 text-xs font-medium text-rose-600 hover:bg-rose-100 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Disconnect</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setSelectedPlatformName(plat.name);
+                        setUsername('');
+                        setAddError('');
+                        setIsAddModalOpen(true);
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2 text-xs font-medium text-white hover:bg-indigo-700 transition-colors"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Connect {plat.name}</span>
+                    </button>
+                  )}
+                </div>
               </div>
-
-              <div>
-                {connectedAccount ? (
-                  <button
-                    onClick={() => setDisconnectTarget(connectedAccount)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50/50 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-100 transition-colors"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Disconnect Account</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setSelectedPlatformName(plat.name);
-                      setUsername('');
-                      setAddError('');
-                      setIsAddModalOpen(true);
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-purple-700 transition-colors"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Connect {plat.name}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-150">
+        <div
+          onClick={() => setIsAddModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200"
+          >
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-800">
+              <h3 className="text-base font-semibold text-slate-900">
                 Connect {selectedPlatformName} Account
               </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {addError && (
-              <div className="mb-4 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700 border border-red-200">
+              <div className="mb-4 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700 border border-rose-200">
                 {addError}
               </div>
             )}
 
             <form onSubmit={handleAddPlatform} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Selected Platform
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Platform
                 </label>
                 <select
                   value={selectedPlatformName}
                   onChange={(e) => setSelectedPlatformName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 bg-white focus:border-purple-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-800 bg-white focus:border-indigo-500 focus:outline-none"
                 >
                   {availablePlatforms.map((p) => (
                     <option key={p.name} value={p.name}>
@@ -312,33 +323,33 @@ const PlatformsPage = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Account Username or Channel Handle *
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Username or Channel Handle
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. @tech_creator or AaravVlogs"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                  placeholder="e.g. @aarav_sharma or AaravVlogs"
+                  className="w-full rounded-lg border border-slate-200 px-3.5 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                   required
                 />
               </div>
 
-              <div className="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="mt-6 flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  className="rounded-lg px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={addLoading}
-                  className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-purple-700 disabled:opacity-50"
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {addLoading ? 'Connecting...' : 'Authorize & Connect'}
+                  {addLoading ? 'Connecting...' : 'Connect Account'}
                 </button>
               </div>
             </form>
@@ -351,7 +362,7 @@ const PlatformsPage = () => {
         onClose={() => setDisconnectTarget(null)}
         onConfirm={handleConfirmDisconnect}
         title={`Disconnect ${disconnectTarget?.platformName}?`}
-        message={`Are you sure you want to disconnect account "${disconnectTarget?.username}"? Scheduled posts for this platform will be paused.`}
+        message={`Are you sure you want to disconnect account "${disconnectTarget?.username}"?`}
         loading={disconnectLoading}
       />
     </div>

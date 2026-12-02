@@ -14,15 +14,11 @@ import {
   TrendingUp,
   Plus,
   ArrowRight,
-  Sparkles,
   Share2,
-  Calendar,
   AlertCircle,
   Users,
   Shield,
   Eye,
-  Activity,
-  Layers,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -40,7 +36,6 @@ const DashboardPage = () => {
 
   const [analytics, setAnalytics] = useState(null);
   const [recentPosts, setRecentPosts] = useState([]);
-  const [upcomingPosts, setUpcomingPosts] = useState([]);
   const [platforms, setPlatforms] = useState([]);
   const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,12 +68,6 @@ const DashboardPage = () => {
       if (postsRes.success) {
         const allPosts = postsRes.data || [];
         setRecentPosts(allPosts.slice(0, 4));
-        setUpcomingPosts(
-          allPosts
-            .filter((p) => p.status === 'Scheduled')
-            .sort((a, b) => new Date(a.scheduledDate) - new Date(b.scheduledDate))
-            .slice(0, 3)
-        );
       }
 
       if (platformsRes.success) {
@@ -86,7 +75,7 @@ const DashboardPage = () => {
       }
     } catch (err) {
       console.error('Dashboard load error:', err);
-      setError('Failed to load dashboard metrics. Please ensure backend server is running.');
+      setError('Failed to load dashboard metrics. Please try refreshing.');
     } finally {
       setLoading(false);
     }
@@ -113,7 +102,8 @@ const DashboardPage = () => {
       setDeletingPost(null);
       await loadDashboardData();
     } catch (err) {
-      alert(err.message || 'Failed to delete post');
+      setError(err.message || 'Failed to delete post');
+      setDeletingPost(null);
     } finally {
       setDeleteLoading(false);
     }
@@ -138,73 +128,62 @@ const DashboardPage = () => {
 
   return (
     <div className="space-y-6">
-
-      {isAdmin ? (
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 p-6 sm:p-8 text-white shadow-xl">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/20 border border-purple-400/30 px-3 py-1 text-xs font-semibold text-purple-200 backdrop-blur-md mb-2">
-              <Shield className="h-3.5 w-3.5 text-purple-400" />
-              <span>Administrator Oversight & Monitoring Mode</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Platform Admin Cockpit
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Supervising all registered creators and their published content. As an administrator, you monitor compliance, aggregate performance telemetry, and review posts.
-            </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 mb-2">
+            {isAdmin && <Shield className="h-3.5 w-3.5 text-indigo-600" />}
+            <span>
+              {isAdmin
+                ? 'Administrator Monitoring Mode'
+                : `Welcome back, ${user?.name || 'Creator'}`}
+            </span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              to="/creators"
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-900 shadow-md hover:bg-slate-100 transition-all hover:scale-102"
-            >
-              <Users className="h-4 w-4 text-purple-600" />
-              <span>Creators Directory</span>
-            </Link>
-            <Link
-              to="/content"
-              className="inline-flex items-center gap-2 rounded-2xl bg-purple-600/80 hover:bg-purple-600 border border-purple-400/30 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all"
-            >
-              <Eye className="h-4 w-4" />
-              <span>Inspect All Posts</span>
-            </Link>
-          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            {isAdmin ? 'Platform Overview' : 'Creator Dashboard'}
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-500 max-w-2xl">
+            {isAdmin
+              ? 'Monitor registered creators, review scheduled and live posts, and track global engagement.'
+              : 'Track your multi-platform reach, upcoming content, and audience engagement.'}
+          </p>
         </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-3xl bg-gradient-to-r from-purple-700 via-indigo-700 to-blue-600 p-6 sm:p-8 text-white shadow-lg shadow-purple-600/10">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-md mb-2">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Welcome back, {user?.name || 'Creator'}!</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Creator Dashboard
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-purple-100 max-w-xl">
-              Monitor your multi-platform reach, scheduled releases, and audience engagement from one unified cockpit.
-            </p>
-          </div>
 
-          <div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isAdmin ? (
+            <>
+              <Link
+                to="/creators"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <Users className="h-4 w-4 text-slate-500" />
+                <span>Creators</span>
+              </Link>
+              <Link
+                to="/content"
+                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
+              >
+                <Eye className="h-4 w-4" />
+                <span>Inspect Posts</span>
+              </Link>
+            </>
+          ) : (
             <button
               onClick={() => {
                 setEditingPost(null);
                 setIsPostModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-purple-700 shadow-md hover:bg-purple-50 transition-all hover:scale-105"
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
             >
               <Plus className="h-4 w-4" />
-              <span>Create New Post</span>
+              <span>Create Post</span>
             </button>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-2xl bg-amber-50 p-4 text-xs font-medium text-amber-800 border border-amber-200">
-          <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
+        <div className="flex items-center gap-2 rounded-xl bg-amber-50 p-4 text-xs font-medium text-amber-800 border border-amber-200">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
           <span>{error}</span>
         </div>
       )}
@@ -216,23 +195,23 @@ const DashboardPage = () => {
               title="Registered Creators"
               value={summary.totalCreatorsCount || creators.length || 3}
               icon={Users}
-              change="Platform Authors"
+              change="Active"
               trend="up"
-              color="purple"
+              color="indigo"
             />
             <StatCard
               title="Global Posts"
               value={summary.totalPosts}
               icon={FileText}
-              change="Across all creators"
-              trend="up"
+              change="All authors"
+              trend="neutral"
               color="blue"
             />
             <StatCard
               title="Published Live"
               value={summary.publishedPosts}
               icon={CheckCircle2}
-              change="Active on feeds"
+              change="On feeds"
               trend="up"
               color="green"
             />
@@ -240,7 +219,7 @@ const DashboardPage = () => {
               title="Global Engagement"
               value={summary.totalEngagement}
               icon={TrendingUp}
-              change="Combined reach"
+              change="Combined"
               trend="up"
               color="amber"
             />
@@ -251,15 +230,15 @@ const DashboardPage = () => {
               title="Total Posts"
               value={summary.totalPosts}
               icon={FileText}
-              change="+12% this month"
+              change="+12% mo"
               trend="up"
-              color="purple"
+              color="indigo"
             />
             <StatCard
               title="Published Posts"
               value={summary.publishedPosts}
               icon={CheckCircle2}
-              change="Live content"
+              change="Live"
               trend="up"
               color="green"
             />
@@ -267,15 +246,15 @@ const DashboardPage = () => {
               title="Scheduled Posts"
               value={summary.scheduledPosts}
               icon={Clock}
-              change="In pipeline"
-              trend="up"
+              change="Queued"
+              trend="neutral"
               color="blue"
             />
             <StatCard
               title="Total Engagement"
               value={summary.totalEngagement}
               icon={TrendingUp}
-              change="+24% vs last mo"
+              change="+24% mo"
               trend="up"
               color="amber"
             />
@@ -284,22 +263,21 @@ const DashboardPage = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        <div className="lg:col-span-2 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-6">
           <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
             <div>
-              <h2 className="text-base font-bold text-slate-800">
-                {isAdmin ? 'Platform-Wide Interaction Trends' : 'Engagement Overview'}
+              <h2 className="text-base font-semibold text-slate-900">
+                {isAdmin ? 'Platform Interaction Trends' : 'Engagement Overview'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 mt-0.5">
                 {isAdmin
-                  ? 'Total audience interactions across all registered creators'
+                  ? 'Monthly audience interactions across all registered creators'
                   : 'Monthly audience interactions (likes, comments, and shares)'}
               </p>
             </div>
             <Link
               to="/analytics"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-purple-600 hover:text-purple-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
             >
               <span>Full Analytics</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -311,8 +289,8 @@ const DashboardPage = () => {
               <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2} />
+                    <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -321,17 +299,17 @@ const DashboardPage = () => {
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#ffffff',
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     border: '1px solid #e2e8f0',
                     fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="total"
-                  stroke="#7c3aed"
-                  strokeWidth={2.5}
+                  stroke="#4f46e5"
+                  strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorTotal)"
                   name={isAdmin ? 'Platform Reach' : 'My Engagement'}
@@ -342,54 +320,55 @@ const DashboardPage = () => {
         </div>
 
         {isAdmin ? (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-base font-bold text-slate-800">
+                  <h2 className="text-base font-semibold text-slate-900">
                     Creators Directory
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Active creators being monitored
+                    Monitored authors
                   </p>
                 </div>
                 <Link
                   to="/creators"
-                  className="text-xs font-semibold text-purple-600 hover:underline"
+                  className="text-xs font-medium text-indigo-600 hover:underline"
                 >
                   View All
                 </Link>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {creators.slice(0, 3).map((creator) => (
-                  <div
+                  <Link
                     key={creator._id}
-                    className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-purple-50/50 transition-colors"
+                    to={`/content?creatorId=${creator._id}`}
+                    className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100 hover:border-slate-200 hover:bg-slate-100/70 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-8 w-8 rounded-full bg-purple-600 text-white font-bold text-xs flex items-center justify-center">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="h-8 w-8 shrink-0 rounded-full bg-indigo-600 text-white font-semibold text-xs flex items-center justify-center">
                         {creator.name.charAt(0).toUpperCase()}
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-slate-800 line-clamp-1">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-800 truncate">
                           {creator.name}
                         </p>
-                        <p className="text-[10px] text-slate-400 truncate max-w-[110px]">
+                        <p className="text-[11px] text-slate-400 truncate">
                           {creator.email}
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-purple-700">
+                    <div className="text-right shrink-0 ml-2">
+                      <span className="text-xs font-semibold text-slate-700">
                         {creator.totalPosts} posts
                       </span>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[11px] text-slate-400">
                         {creator.totalEngagement?.toLocaleString() || 0} eng.
                       </p>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -397,27 +376,27 @@ const DashboardPage = () => {
             <div className="mt-4 pt-3 border-t border-slate-100 text-center">
               <Link
                 to="/creators"
-                className="text-xs font-bold text-purple-600 hover:text-purple-700"
+                className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
               >
-                Inspect All Registered Creators →
+                Inspect All Creators →
               </Link>
             </div>
           </div>
         ) : (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm flex flex-col justify-between">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-base font-bold text-slate-800">
-                    Platforms Active
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Connected Channels
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Connected publishing channels
+                    Active social profiles
                   </p>
                 </div>
                 <Link
                   to="/platforms"
-                  className="text-xs font-semibold text-purple-600 hover:underline"
+                  className="text-xs font-medium text-indigo-600 hover:underline"
                 >
                   Manage
                 </Link>
@@ -429,38 +408,38 @@ const DashboardPage = () => {
                   <p className="mt-2 text-xs text-slate-500">No platforms linked yet</p>
                   <Link
                     to="/platforms"
-                    className="mt-3 inline-block rounded-xl bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-700"
+                    className="mt-3 inline-block rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700"
                   >
                     Connect Platform
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {platforms.map((platform) => (
                     <div
                       key={platform._id}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/80 border border-slate-100 hover:bg-slate-100/60 transition-colors"
+                      className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700 font-bold text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 font-semibold text-xs">
                           {platform.platformName.slice(0, 2).toUpperCase()}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-xs font-semibold text-slate-800">
                             {platform.platformName}
                           </p>
-                          <p className="text-[11px] text-slate-400 truncate max-w-[120px]">
+                          <p className="text-[11px] text-slate-400 truncate">
                             {platform.username}
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <span className="inline-block text-xs font-bold text-slate-700">
+                      <div className="text-right shrink-0 ml-2">
+                        <span className="inline-block text-xs font-semibold text-slate-700">
                           {platform.followersCount?.toLocaleString() || '1.2k'}
                         </span>
                         <p className="text-[10px] text-emerald-600 font-medium">
-                          ● {platform.connectionStatus}
+                          {platform.connectionStatus}
                         </p>
                       </div>
                     </div>
@@ -472,7 +451,7 @@ const DashboardPage = () => {
             <div className="mt-4 pt-3 border-t border-slate-100 text-center">
               <Link
                 to="/platforms"
-                className="text-xs font-semibold text-slate-600 hover:text-purple-600 transition-colors"
+                className="text-xs font-medium text-slate-600 hover:text-indigo-600 transition-colors"
               >
                 + Link Another Channel
               </Link>
@@ -484,26 +463,28 @@ const DashboardPage = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-800">
-              {isAdmin ? 'Recent Posts Across All Creators' : 'Recent Posts'}
+            <h2 className="text-base font-semibold text-slate-900">
+              {isAdmin ? 'Recent Creator Posts' : 'Recent Posts'}
             </h2>
             <p className="text-xs text-slate-500">
-              {isAdmin
-                ? 'Click on any post to inspect full social mockup preview and performance metrics'
-                : 'Click on any post to open full social media preview and details'}
+              Click any post card to preview details and engagement
             </p>
           </div>
           <Link
             to="/content"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-purple-600 hover:text-purple-700"
+            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
           >
-            <span>{isAdmin ? 'Monitor All Content' : 'View All Content'}</span>
+            <span>{isAdmin ? 'View All Content' : 'Manage Content'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {recentPosts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-8 text-center">
+        {loading ? (
+          <div className="flex items-center justify-center py-12 rounded-xl border border-slate-200 bg-white">
+            <div className="h-8 w-8 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+          </div>
+        ) : recentPosts.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-white p-8 text-center">
             <FileText className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-2 text-sm font-medium text-slate-600">No posts available</p>
           </div>
@@ -550,7 +531,7 @@ const DashboardPage = () => {
         isOpen={!!deletingPost}
         onClose={() => setDeletingPost(null)}
         onConfirm={handleConfirmDelete}
-        title={isAdmin ? 'Moderate / Remove Post' : 'Delete Post'}
+        title={isAdmin ? 'Remove Post' : 'Delete Post'}
         message={`Are you sure you want to delete "${deletingPost?.title}"?`}
         loading={deleteLoading}
       />

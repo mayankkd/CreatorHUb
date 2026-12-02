@@ -139,6 +139,7 @@ export const postsAPI = {
     if (params.platform) query.append('platform', params.platform);
     if (params.status) query.append('status', params.status);
     if (params.contentType) query.append('contentType', params.contentType);
+    if (params.creatorId) query.append('creatorId', params.creatorId);
 
     const queryString = query.toString();
     return fetchAPI(`/posts${queryString ? `?${queryString}` : ''}`);

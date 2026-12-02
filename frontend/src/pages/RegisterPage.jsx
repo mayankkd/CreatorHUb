@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Sparkles, Mail, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
+import { Sparkles, Mail, Lock, User, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -11,6 +11,7 @@ const RegisterPage = () => {
     confirmPassword: '',
     role: 'creator',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -66,32 +67,31 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-purple-50/30 to-indigo-50/30 p-4">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-purple-500/5">
-
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 sm:p-8 shadow-sm">
         <div className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-blue-500 text-white shadow-lg shadow-purple-500/25">
-            <Sparkles className="h-7 w-7" />
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <Sparkles className="h-5 w-5" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
             Create Your Account
           </h1>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Start organizing your social media content with CreatorHub
           </p>
         </div>
 
         {formError && (
-          <div className="mt-5 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700 border border-red-200">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+          <div className="mt-5 flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-xs font-medium text-rose-700 border border-rose-200">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
             <span>{formError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-              Full Name *
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Full Name
             </label>
             <div className="relative">
               <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -101,15 +101,15 @@ const RegisterPage = () => {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Aarav Sharma"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-              Email Address *
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Email Address
             </label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -119,78 +119,86 @@ const RegisterPage = () => {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="creator@example.com"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-              Password (min 6 characters) *
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Password (min 6 characters)
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-              Confirm Password *
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Confirm Password
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 name="confirmPassword"
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-              Account Role / Purpose *
+            <label className="block text-xs font-medium text-slate-700 mb-1.5">
+              Account Role
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setFormData((prev) => ({ ...prev, role: 'creator' }))}
-                className={`p-2.5 rounded-xl border text-left transition-all ${
+                className={`p-2.5 rounded-lg border text-left transition-colors ${
                   formData.role === 'creator'
-                    ? 'border-purple-600 bg-purple-50/70 text-purple-900 ring-2 ring-purple-500/20'
+                    ? 'border-indigo-600 bg-indigo-50 text-slate-900'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <p className="text-xs font-bold">Content Creator</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">Publish & schedule posts</p>
+                <p className="text-xs font-semibold">Content Creator</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Publish & schedule</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setFormData((prev) => ({ ...prev, role: 'admin' }))}
-                className={`p-2.5 rounded-xl border text-left transition-all ${
+                className={`p-2.5 rounded-lg border text-left transition-colors ${
                   formData.role === 'admin'
-                    ? 'border-slate-900 bg-slate-900 text-white ring-2 ring-slate-900/20'
+                    ? 'border-slate-900 bg-slate-900 text-white'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <p className="text-xs font-bold">Platform Admin</p>
-                <p className={`text-[10px] mt-0.5 ${formData.role === 'admin' ? 'text-slate-300' : 'text-slate-500'}`}>
-                  Supervise & monitor creators
+                <p className="text-xs font-semibold">Platform Admin</p>
+                <p className={`text-[11px] mt-0.5 ${formData.role === 'admin' ? 'text-slate-300' : 'text-slate-500'}`}>
+                  Monitor creators
                 </p>
               </button>
             </div>
@@ -199,16 +207,16 @@ const RegisterPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-purple-600 py-3 text-sm font-semibold text-white shadow-md shadow-purple-600/20 hover:bg-purple-700 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/40 disabled:opacity-50 mt-4"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50 mt-2"
           >
             {loading ? (
               <span className="inline-flex items-center gap-2">
-                <div className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></div>
-                Creating Account...
+                <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+                Creating account...
               </span>
             ) : (
               <>
-                <span>Sign Up & Get Started</span>
+                <span>Create Account</span>
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
@@ -217,8 +225,8 @@ const RegisterPage = () => {
 
         <p className="mt-6 text-center text-xs text-slate-500">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-purple-600 hover:text-purple-700">
-            Log In
+          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-700">
+            Sign in
           </Link>
         </p>
       </div>
