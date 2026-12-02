@@ -1,4 +1,8 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const rawBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5001/api')
+  .trim()
+  .replace(/\/+$/, '');
+
+const BASE_URL = rawBaseUrl.endsWith('/api') ? rawBaseUrl : `${rawBaseUrl}/api`;
 
 const ACCESS_TOKEN_KEY = 'creatorhub_token';
 const REFRESH_TOKEN_KEY = 'creatorhub_refresh_token';
